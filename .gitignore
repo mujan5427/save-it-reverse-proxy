@@ -1,0 +1,9 @@
+# macOS
+.DS_Store
+
+# 環境變數（勿提交實際設定與範例）
+.env
+.env.example
+
+# Nginx 日誌（docker-compose 掛載到 host 的目錄）
+logs/
