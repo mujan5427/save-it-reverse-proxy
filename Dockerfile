@@ -1,5 +1,8 @@
 FROM nginx:1.27-alpine
 
+# 安裝 curl 供 shell 使用
+RUN apk add --no-cache curl
+
 # 移除預設站台設定，避免干擾自訂反向代理
 RUN rm -f /etc/nginx/conf.d/default.conf
 
