@@ -8,6 +8,36 @@ on:
       - "**.md"
 
 jobs:
+  release:
+    name: Release (semantic-release)
+    runs-on: ubuntu-latest
+    outputs:
+      new_version: ${{ steps.version.outputs.new_version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GHCR_PAT }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run semantic-release
+        run: npx semantic-release@24
+        env:
+          GITHUB_TOKEN: ${{ secrets.GHCR_PAT }}
+
+      - name: Get new version from latest tag
+        id: version
+        run: |
+          VERSION=$(git tag -l --sort=-v:refname | head -1 | sed 's/^v//')
+          if [ -z "$VERSION" ]; then VERSION="0.0.0"; fi
+          echo "new_version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+
   build-and-push:
     name: Build and Push to GHCR
     runs-on: ubuntu-latest
@@ -19,10 +49,9 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GHCR_PAT }}
 
-      - name: Get package version
+      - name: Set image version
         id: package_version
         run: |
-          # 使用從 release job 傳遞的版本號
           echo "version=${{ needs.release.outputs.new_version }}" >> $GITHUB_OUTPUT
           echo "Using version: ${{ needs.release.outputs.new_version }}"
 
@@ -39,8 +68,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/save-it-frontend:${{ steps.package_version.outputs.version }}
-            ghcr.io/${{ github.repository_owner }}/save-it-frontend:latest
+            ghcr.io/${{ github.repository_owner }}/save-it-reverse-proxy:${{ steps.package_version.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/save-it-reverse-proxy:latest
 
       - name: Trigger Render.com deployment
         run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
